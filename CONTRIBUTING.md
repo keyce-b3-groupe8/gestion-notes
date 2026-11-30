@@ -5,7 +5,7 @@ Ce guide décrit comment l'équipe travaille sur le dépôt. Il s'applique à to
 ## 1. Préparer son poste
 
 ```bash
-git clone git@github.com:<organisation>/gestion-notes.git
+git clone https://github.com/keyce-b3-groupe8/gestion-notes.git
 cd gestion-notes
 git config user.name  "Prénom Nom"
 git config user.email "adresse-liee-au-compte@github"   # sinon le commit ne compte pour personne

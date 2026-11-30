@@ -82,3 +82,22 @@ gh pr create --base develop --fill    # la description contient « Closes #3 »
 - L'auteur supprime sa branche après la fusion.
 - Si du code a été écrit avec l'aide d'un outil d'IA, on le signale dans la description de la PR.
   L'auteur doit pouvoir expliquer chaque ligne.
+
+## 6. Hooks partagés (obligatoire)
+
+Le dossier `.githooks/` est versionné. Chaque membre l'active **une fois** après le clonage :
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | Ce qu'il refuse |
+|---|---|
+| `commit-msg` | un message qui ne suit pas Conventional Commits |
+| `pre-commit` | un fichier `.env`, une clé privée, un fichier de plus de 5 Mo |
+
+Sous Windows, `.gitattributes` force les fins de ligne Unix sur ces fichiers. Si un hook échoue avec
+`bash\r: No such file or directory`, supprimez le dossier `.githooks/` local puis `git checkout -- .githooks`.
+
+Un hook se contourne avec `--no-verify` : c'est pour cela que la CI vérifie à nouveau les messages
+de commit de chaque pull request. Ne l'utilisez pas.

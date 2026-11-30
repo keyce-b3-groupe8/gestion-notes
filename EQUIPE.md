@@ -4,4 +4,4 @@ Complétez une ligne par membre. Le login GitHub doit être celui qui apparaît 
 
 | Nom et prénom | Login GitHub | Spécialité | Rôle principal dans le projet |
 |---|---|---|---|
-| | | | |
+| NGALIBOU Ahmadou | AHMADOU-creator | IABD | Chef de projet : organisation du dépôt, rulesets, release 1.0.0 |

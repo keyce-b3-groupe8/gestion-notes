@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Refuse un message de commit qui ne suit pas Conventional Commits.
+#   Appelé par Git :   .githooks/commit-msg <fichier-contenant-le-message>
+#   Réutilisé par la CI pour vérifier chaque commit d'une pull request
+#   (un hook local se contourne avec --no-verify, la CI non).
+LC_ALL=C
+export LC_ALL
+
+fichier="$1"
+# Le sujet est la première ligne qui n'est ni vide ni un commentaire.
+sujet=$(grep -v '^#' "$fichier" | sed '/^[[:space:]]*$/d' | head -n 1)
+
+# Messages produits par Git lui-même : fusions et annulations.
+case "$sujet" in
+  "Merge branch "* | "Merge pull request #"* | "Merge remote-tracking branch "* | "Revert \""*)
+    exit 0 ;;
+esac
+
+# En local uniquement : commits temporaires pour git rebase -i --autosquash.
+# La CI (variable CI définie) les refuse : ils doivent disparaître avant la revue.
+if [ -z "${CI:-}" ]; then
+  case "$sujet" in
+    "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+  esac
+fi
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+motif="^($types)(\([a-z0-9._/-]+\))?!?: [^ ].*$"
+
+if printf '%s\n' "$sujet" | grep -Eq "$motif"; then
+  exit 0
+fi
+
+cat >&2 <<EOF
+✖ Message de commit refusé : « $sujet »
+
+  Format attendu (Conventional Commits) :
+      <type>(<portée>): <description>
+  Types autorisés : feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+  Exemples :
+      feat(notes): moyenne pondérée
+      fix(classement): ex aequo par ordre alphabétique
+EOF
+exit 1

@@ -6,7 +6,5 @@ Complétez une ligne par membre. Le login GitHub doit être celui qui apparaît 
 |-|-|-|-|
 |NGALIBOU Ahmadou|AHMADOU-creator|IABD|Chef de projet : organisation du dépôt, rulesets, release 1.0.0|
 |CHAMEN Franck<br />Ryan|FranckRyan|IABD|Hooks partagés, bug des ex aequo (git bisect)|
-
-
-
 | EPOLE EWANE Georges Roland | georges-roland | IABD | GitHub Actions : CI, release automatique, site GitHub Pages |
+|TEUMOU Cabrel|DevCabrel|IABD|Admis/ajourne, export Json, hotfix 1.0.1|

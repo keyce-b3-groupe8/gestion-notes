@@ -1,0 +1,7 @@
+# Fins de ligne Unix obligatoires pour les scripts exécutés par bash,
+# y compris sous Windows (sinon : « /usr/bin/env: 'bash\r': No such file or directory »).
+.githooks/*   text eol=lf
+*.sh          text eol=lf
+
+# Le reste : normalisation automatique.
+*             text=auto

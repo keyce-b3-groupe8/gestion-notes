@@ -54,6 +54,9 @@ Règles :
 | `chore` | organisation du dépôt, outillage |
 | `perf`, `revert` | performance, annulation |
 
+La portée s'écrit en minuscules uniquement, sans espace ni accent : `feat(cli): ...` et non `feat(CLI): ...`.
+Le hook `commit-msg` et la CI refusent une portée en majuscules.
+
 Exemples : `feat(notes): moyenne pondérée`, `fix(classement): ex aequo par ordre alphabétique`,
 `test(cli): avertissement pour un étudiant sans note`.
 
@@ -82,3 +85,25 @@ gh pr create --base develop --fill    # la description contient « Closes #3 »
 - L'auteur supprime sa branche après la fusion.
 - Si du code a été écrit avec l'aide d'un outil d'IA, on le signale dans la description de la PR.
   L'auteur doit pouvoir expliquer chaque ligne.
+
+## 6. Hooks partagés (obligatoire)
+
+Le dossier `.githooks/` est versionné. Chaque membre l'active **une fois** après le clonage :
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | Ce qu'il refuse |
+|---|---|
+| `commit-msg` | un message qui ne suit pas Conventional Commits |
+| `pre-commit` | un fichier `.env`, une clé privée, un fichier de plus de 5 Mo |
+
+Le hook `pre-commit` refuse tout fichier `.pem`, `.key`, `.p12`, `.pfx` ou `.ppk`, car ces extensions servent souvent aux clés privées.
+Un certificat **public** qui doit être versionné s'enregistre donc avec l'extension `.crt`.
+
+Sous Windows, `.gitattributes` force les fins de ligne Unix sur ces fichiers. Si un hook échoue avec
+`bash\r: No such file or directory`, supprimez le dossier `.githooks/` local puis `git checkout -- .githooks`.
+
+Un hook se contourne avec `--no-verify` : c'est pour cela que la CI vérifie à nouveau les messages
+de commit de chaque pull request. Ne l'utilisez pas.

@@ -9,3 +9,4 @@ Complétez une ligne par membre. Le login GitHub doit être celui qui apparaît 
 
 
 
+| EPOLE EWANE Georges Roland | georges-roland | IABD | GitHub Actions : CI, release automatique, site GitHub Pages |

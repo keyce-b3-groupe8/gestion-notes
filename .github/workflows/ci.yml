@@ -35,3 +35,30 @@ jobs:
 
       - name: Tests (pytest)
         run: pytest -v
+
+  commits:
+    name: commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tout l'historique, pour lister les commits de la PR
+          persist-credentials: false
+
+      - name: Vérifier les messages de commit de la PR
+        # Les empreintes passent par l'environnement, jamais directement dans le script.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          statut=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message"
+            if bash .githooks/commit-msg "$RUNNER_TEMP/message"; then
+              echo "✔ $(git log -1 --format='%h %s' "$sha")"
+            else
+              echo "::error title=Message de commit invalide::$(git log -1 --format='%h %s' "$sha")"
+              statut=1
+            fi
+          done
+          exit $statut

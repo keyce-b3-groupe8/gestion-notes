@@ -9,7 +9,7 @@ import csv
 def lire_csv(chemin):
     """Renvoie un dictionnaire {nom: [notes]}."""
     etudiants = {}
-    with open(chemin, encoding="utf-8", newline="") as f:
+    with open(chemin, encoding="utf-8-sig", newline="") as f:  # utf-8-sig : ignore le BOM d'Excel
         for ligne in csv.reader(f, delimiter=";"):
             if not ligne or ligne[0].startswith("#"):
                 continue

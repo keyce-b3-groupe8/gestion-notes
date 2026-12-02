@@ -54,8 +54,15 @@ def requete(url, jeton, methode="GET", donnees=None, accept="application/vnd.git
     req.add_header("Accept", accept)
     if corps is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=60) as rep:
-        return rep.read().decode()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as rep:
+            texte = rep.read().decode()
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")[:300]
+        raise RuntimeError(f"{methode} {url} : HTTP {e.code} {detail}") from e
+    if not texte and methode != "PATCH":
+        raise RuntimeError(f"{methode} {url} : réponse vide (HTTP {rep.status})")
+    return texte
 
 
 def demander_avis(diff, jeton, modele):
@@ -91,7 +98,7 @@ def main():
                        accept="application/vnd.github.diff")
         avis = demander_avis(tronquer(diff), jeton, modele)
         publier(depot, numero, construire_commentaire(avis, modele), jeton)
-    except (urllib.error.URLError, KeyError, ValueError) as e:
+    except (urllib.error.URLError, RuntimeError, KeyError, ValueError) as e:
         # L'IA est un bonus : une panne ne doit jamais bloquer une pull request.
         print(f"::warning::pré-revue IA indisponible : {e}", file=sys.stderr)
         return

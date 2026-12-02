@@ -19,3 +19,16 @@ def test_tri_par_nom(tmp_path, capsys):
     fichier.write_text(NOTES, encoding="utf-8")
     main([str(fichier), "--tri", "nom"])
     assert noms_affiches(capsys.readouterr().out) == ["Abena", "Bella", "Carine"]
+
+
+def test_tri_par_nom_garde_rang_et_decision(tmp_path, capsys):
+    # Point du conflit avec #5 : trier par nom ne change ni le rang ni la décision.
+    fichier = tmp_path / "notes.csv"
+    fichier.write_text(NOTES, encoding="utf-8")
+    main([str(fichier), "--tri", "nom"])
+    lignes = [ligne.split() for ligne in capsys.readouterr().out.splitlines() if ligne.strip()]
+    assert lignes == [
+        ["2", "Abena", "13.00", "Assez", "bien", "Admis"],
+        ["3", "Bella", "9.00", "Ajourné", "Ajourné"],
+        ["1", "Carine", "17.00", "Très", "bien", "Admis"],
+    ]

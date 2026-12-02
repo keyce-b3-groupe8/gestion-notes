@@ -13,6 +13,7 @@ et le script ne fait jamais échouer la CI.
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API_GITHUB = "https://api.github.com"
@@ -46,22 +47,58 @@ def construire_commentaire(avis, modele):
     )
 
 
-def requete(url, jeton, methode="GET", donnees=None, accept="application/vnd.github+json"):
+def hote_de_confiance(url):
+    """Vrai si l'URL appartient à GitHub : on peut y renvoyer le jeton."""
+    hote = urllib.parse.urlsplit(url).hostname or ""
+    return hote in ("github.com", "github.ai") or hote.endswith((".github.com", ".github.ai"))
+
+
+class GarderLePost(urllib.request.HTTPRedirectHandler):
+    """Suit les redirections sans transformer un POST en GET.
+
+    Par défaut, urllib suit une redirection 301/302/303 en GET et jette le corps
+    de la requête : le modèle ne reçoit alors jamais le diff.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        print(f"Redirection HTTP {code} : {req.full_url} -> {newurl}")
+        if req.get_method() != "POST":
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+        entetes = {
+            nom: valeur for nom, valeur in req.header_items()
+            if nom.lower() != "authorization" or hote_de_confiance(newurl)
+        }
+        return urllib.request.Request(newurl, data=req.data, headers=entetes, method="POST")
+
+
+OUVREUR = urllib.request.build_opener(GarderLePost)
+
+
+def requete(url, jeton, methode="GET", donnees=None, accept="application/vnd.github+json",
+            json_attendu=False):
+    """Appelle une API GitHub. Renvoie le texte, ou le JSON décodé si json_attendu."""
     corps = json.dumps(donnees).encode() if donnees is not None else None
     req = urllib.request.Request(url, data=corps, method=methode)
     req.add_header("Authorization", f"Bearer {jeton}")
     req.add_header("Accept", accept)
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
     if corps is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=60) as rep:
+        with OUVREUR.open(req, timeout=60) as rep:
             texte = rep.read().decode()
+            statut = rep.status
+            url_finale = rep.geturl()
+            type_contenu = rep.headers.get("Content-Type", "?")
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:300]
         raise RuntimeError(f"{methode} {url} : HTTP {e.code} {detail}") from e
     if not texte and methode != "PATCH":
-        raise RuntimeError(f"{methode} {url} : réponse vide (HTTP {rep.status})")
-    return texte
+        raise RuntimeError(f"{methode} {url} : réponse vide (HTTP {statut})")
+    if not json_attendu:
+        return texte
+    contexte = f"{methode} {url_finale} (HTTP {statut}, {type_contenu})"
+    return lire_json(texte, contexte)
 
 
 def lire_json(texte, origine):
@@ -74,15 +111,16 @@ def lire_json(texte, origine):
 
 
 def demander_avis(diff, jeton, modele):
-    reponse = requete(API_MODELES, jeton, "POST", accept="application/json", donnees={
+    message = {
         "model": modele,
         "temperature": 0.2,
         "messages": [
             {"role": "system", "content": CONSIGNES},
             {"role": "user", "content": f"Diff de la pull request :\n\n{diff}"},
         ],
-    })
-    donnees = lire_json(reponse, "GitHub Models")
+    }
+    donnees = requete(API_MODELES, jeton, "POST", message,
+                      accept="application/json", json_attendu=True)
     try:
         return donnees["choices"][0]["message"]["content"].strip()
     except (KeyError, IndexError, TypeError):
@@ -92,7 +130,7 @@ def demander_avis(diff, jeton, modele):
 def publier(depot, numero, texte, jeton):
     """Met à jour le commentaire précédent s'il existe, sinon en crée un."""
     url = f"{API_GITHUB}/repos/{depot}/issues/{numero}/comments"
-    commentaires = lire_json(requete(f"{url}?per_page=100", jeton), "liste des commentaires")
+    commentaires = requete(f"{url}?per_page=100", jeton, json_attendu=True)
     for c in commentaires:
         if MARQUEUR in (c.get("body") or ""):
             requete(c["url"], jeton, "PATCH", {"body": texte})

@@ -26,7 +26,9 @@ def test_tri_par_nom_garde_rang_et_decision(tmp_path, capsys):
     fichier = tmp_path / "notes.csv"
     fichier.write_text(NOTES, encoding="utf-8")
     main([str(fichier), "--tri", "nom"])
-    lignes = [ligne.split() for ligne in capsys.readouterr().out.splitlines() if ligne.strip()]
+    sortie = capsys.readouterr().out
+    # Seules les lignes du classement (qui commencent par un rang) : pas les statistiques.
+    lignes = [ligne.split() for ligne in sortie.splitlines() if ligne.strip()[:1].isdigit()]
     assert lignes == [
         ["2", "Abena", "13.00", "Assez", "bien", "Admis"],
         ["3", "Bella", "9.00", "Ajourné", "Ajourné"],

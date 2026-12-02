@@ -1,0 +1,26 @@
+name: Proposer une fonctionnalité
+description: Une nouvelle possibilité pour l'outil
+title: "[Fonctionnalité] "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Quel problème cette fonctionnalité résout-elle, et pour qui ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Proposition
+      description: Fonction, option de la ligne de commande, format de sortie…
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      value: |
+        - [ ] Tests ajoutés
+        - [ ] README mis à jour si la ligne de commande change

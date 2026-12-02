@@ -1,4 +1,6 @@
-from outils.pre_revue_ia import MARQUEUR, construire_commentaire, tronquer
+import pytest
+
+from outils.pre_revue_ia import MARQUEUR, construire_commentaire, lire_json, tronquer
 
 
 def test_diff_court_inchange():
@@ -16,3 +18,14 @@ def test_commentaire_contient_le_marqueur():
     assert texte.startswith(MARQUEUR)
     assert "Tout va bien." in texte
     assert "openai/gpt-4o-mini" in texte
+
+
+def test_lire_json_valide():
+    assert lire_json('{"a": 1}', "test") == {"a": 1}
+
+
+def test_lire_json_invalide_montre_la_reponse():
+    with pytest.raises(RuntimeError) as erreur:
+        lire_json("<html>Page de connexion</html>", "GitHub Models")
+    assert "GitHub Models" in str(erreur.value)
+    assert "<html>Page de connexion" in str(erreur.value)

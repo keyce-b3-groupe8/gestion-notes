@@ -12,7 +12,6 @@ et le script ne fait jamais échouer la CI.
 """
 import json
 import os
-import sys
 import urllib.error
 import urllib.request
 
@@ -65,8 +64,17 @@ def requete(url, jeton, methode="GET", donnees=None, accept="application/vnd.git
     return texte
 
 
+def lire_json(texte, origine):
+    """Décode une réponse JSON, ou explique ce qui a été reçu à la place."""
+    try:
+        return json.loads(texte)
+    except ValueError:
+        extrait = texte[:300].replace("\n", " ")
+        raise RuntimeError(f"{origine} : réponse qui n'est pas du JSON : {extrait!r}") from None
+
+
 def demander_avis(diff, jeton, modele):
-    reponse = requete(API_MODELES, jeton, "POST", {
+    reponse = requete(API_MODELES, jeton, "POST", accept="application/json", donnees={
         "model": modele,
         "temperature": 0.2,
         "messages": [
@@ -74,13 +82,17 @@ def demander_avis(diff, jeton, modele):
             {"role": "user", "content": f"Diff de la pull request :\n\n{diff}"},
         ],
     })
-    return json.loads(reponse)["choices"][0]["message"]["content"].strip()
+    donnees = lire_json(reponse, "GitHub Models")
+    try:
+        return donnees["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, TypeError):
+        raise RuntimeError(f"GitHub Models : réponse inattendue : {str(donnees)[:300]}") from None
 
 
 def publier(depot, numero, texte, jeton):
     """Met à jour le commentaire précédent s'il existe, sinon en crée un."""
     url = f"{API_GITHUB}/repos/{depot}/issues/{numero}/comments"
-    commentaires = json.loads(requete(f"{url}?per_page=100", jeton))
+    commentaires = lire_json(requete(f"{url}?per_page=100", jeton), "liste des commentaires")
     for c in commentaires:
         if MARQUEUR in (c.get("body") or ""):
             requete(c["url"], jeton, "PATCH", {"body": texte})
@@ -93,14 +105,22 @@ def main():
     depot = os.environ["GITHUB_REPOSITORY"]
     numero = os.environ["PR_NUMBER"]
     modele = os.environ.get("MODELE") or "openai/gpt-4o-mini"
+    etape = "lecture du diff"
     try:
         diff = requete(f"{API_GITHUB}/repos/{depot}/pulls/{numero}", jeton,
                        accept="application/vnd.github.diff")
+        etape = "appel au modèle"
         avis = demander_avis(tronquer(diff), jeton, modele)
+        etape = "publication du commentaire"
         publier(depot, numero, construire_commentaire(avis, modele), jeton)
     except (urllib.error.URLError, RuntimeError, KeyError, ValueError) as e:
         # L'IA est un bonus : une panne ne doit jamais bloquer une pull request.
-        print(f"::warning::pré-revue IA indisponible : {e}", file=sys.stderr)
+        message = f"pré-revue IA indisponible ({etape}) : {e}"
+        print(f"::warning::{message}")
+        resume = os.environ.get("GITHUB_STEP_SUMMARY")
+        if resume:
+            with open(resume, "a", encoding="utf-8") as f:
+                f.write(f"### ⚠️ Pré-revue IA non publiée\n\n{message}\n")
         return
     print("Pré-revue publiée.")
 

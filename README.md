@@ -6,12 +6,45 @@ C'est le dépôt de départ du TP final du cours « Versionning avec Git et GitH
 
 ## Installation
 
-```bash
-python -m venv .venv
-# Windows (Git Bash) : source .venv/Scripts/activate
-# Linux / macOS      : source .venv/bin/activate
+Prérequis : Python 3.10 ou plus récent et Git.
+
+### Windows
+
+```powershell
+git clone https://github.com/keyce-b3-groupe8/gestion-notes.git
+cd gestion-notes
+py -m venv .venv
+.venv\Scripts\Activate.ps1        # PowerShell ; avec Git Bash : source .venv/Scripts/activate
 pip install -e ".[dev]"
 ```
+
+Si PowerShell refuse le script d'activation :
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+### Linux
+
+```bash
+sudo apt install python3-venv      # Debian / Ubuntu, si nécessaire
+git clone https://github.com/keyce-b3-groupe8/gestion-notes.git
+cd gestion-notes
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+### macOS
+
+```bash
+brew install python                # si Python 3.10+ n'est pas installé
+git clone https://github.com/keyce-b3-groupe8/gestion-notes.git
+cd gestion-notes
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+Contributeurs : activez ensuite les hooks partagés avec `git config core.hooksPath .githooks`
+(voir [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Utilisation
 

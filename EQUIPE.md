@@ -9,6 +9,10 @@ Complétez une ligne par membre. Le login GitHub doit être celui qui apparaît 
 |EPOLE EWANE Georges Roland|georges-roland|IABD|GitHub Actions : CI, release automatique|
 |TEUMOU Cabrel|DevCabrel|IABD|Admis/ajourne, export Json, hotfix 1.0.1|
 |TCHINDA FEUSSI Ronald Geofred|geofred17|IABD|Code : moyenne vide, option --tri, statistiques de la promotion|
+|MANGA Ryan Patrice |Webcod98|IABD|Code: mention Excellent, moyenne pondérée, pré-revue IA (GitHub Models)|
+|||||
+
+
 
 
 

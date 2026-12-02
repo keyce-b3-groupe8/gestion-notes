@@ -3,7 +3,7 @@ import argparse
 import sys
 
 from .classement import classer
-from .export import exporter_csv
+from .export import exporter_csv, exporter_json
 from .lecture import lire_csv
 from .notes import admis, mention
 
@@ -14,6 +14,7 @@ def main(argv=None):
     parser.add_argument("--export", metavar="FICHIER", help="exporter le classement en CSV")
     parser.add_argument("--tri", choices=["moyenne", "nom"], default="moyenne",
                         help="ordre d'affichage : par moyenne (défaut) ou par nom")
+    parser.add_argument("--json", metavar="FICHIER", help="exporter le classement en JSON")
     args = parser.parse_args(argv)
 
     etudiants = lire_csv(args.fichier)
@@ -32,6 +33,9 @@ def main(argv=None):
     if args.export:
         exporter_csv(lignes, args.export)
         print(f"Classement exporté dans {args.export}")
+    if args.json:
+        exporter_json(lignes, args.json)
+        print(f"Classement exporté dans {args.json}")
 
 
 if __name__ == "__main__":

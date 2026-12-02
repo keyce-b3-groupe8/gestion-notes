@@ -6,6 +6,7 @@ from .classement import classer
 from .export import exporter_csv, exporter_json
 from .lecture import lire_csv
 from .notes import admis, mention
+from .stats import statistiques
 
 
 def main(argv=None):
@@ -30,6 +31,14 @@ def main(argv=None):
     for rang, nom, moy in affichage:
         decision = "Admis" if admis(moy) else "Ajourné"
         print(f"{rang:>3}  {nom:<12} {moy:6.2f}  {mention(moy):<11} {decision}")
+
+    if lignes:
+        s = statistiques([moy for _, _, moy in lignes])
+        print()
+        print(f"Moyenne de la promotion : {s['moyenne']:6.2f}")
+        print(f"Médiane                 : {s['mediane']:6.2f}")
+        print(f"Écart                   : {s['ecart']:6.2f}")
+        print(f"Taux de réussite        : {s['reussite']:6.0%}")
     if args.export:
         exporter_csv(lignes, args.export)
         print(f"Classement exporté dans {args.export}")

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Refuse le commit s'il contient :
+#   - un fichier .env (sauf .env.example) ;
+#   - une clé privée (nom de fichier typique ou en-tête « BEGIN ... PRIVATE KEY ») ;
+#   - un fichier de plus de 5 Mo.
+# Seuls les fichiers indexés (git add) sont examinés, dans leur version indexée.
+LC_ALL=C
+export LC_ALL
+
+limite=$((5 * 1024 * 1024))
+erreur=0
+
+while IFS= read -r -d '' f; do
+  nom=$(basename -- "$f")
+
+  case "$nom" in
+    .env.example | .env.exemple | .env.sample) ;;
+    .env | .env.* | *.env)
+      echo "✖ $f : un fichier .env ne doit jamais être commité" >&2
+      erreur=1 ;;
+  esac
+
+  case "$nom" in
+    id_rsa | id_dsa | id_ecdsa | id_ed25519 | *.pem | *.key | *.p12 | *.pfx | *.ppk)
+      echo "✖ $f : ce nom de fichier correspond à une clé privée" >&2
+      erreur=1 ;;
+  esac
+
+  taille=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$taille" -gt "$limite" ]; then
+    echo "✖ $f : $((taille / 1024)) Ko, au-delà de la limite de 5 Mo (5120 Ko)" >&2
+    erreur=1
+  elif git cat-file -p ":$f" 2>/dev/null | grep -aqE -- '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----'; then
+    echo "✖ $f : contient une clé privée" >&2
+    erreur=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "$erreur" -ne 0 ]; then
+  echo >&2
+  echo "Commit refusé. Retirez le fichier de l'index : git restore --staged <fichier>" >&2
+  exit 1
+fi
+exit 0

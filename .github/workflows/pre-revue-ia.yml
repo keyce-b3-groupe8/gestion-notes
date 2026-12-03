@@ -1,0 +1,31 @@
+name: Pré-revue IA
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pre-revue-ia-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pre-revue:
+    # Les pull requests venant d'un fork n'ont accès ni au jeton en écriture ni aux secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Demander un avis au modèle et le publier
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLE_IA: ${{ secrets.GEMINI_API_KEY }}
+          MODELE: gemini-2.5-flash
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python outils/pre_revue_ia.py

@@ -1,0 +1,16 @@
+# Propriétaires du code : ils sont ajoutés automatiquement comme relecteurs des pull requests.
+# Remplacez chaque @LOGIN_Mx par le vrai login GitHub du membre (voir EQUIPE.md).
+# La dernière règle qui correspond à un fichier l'emporte.
+
+*                       @AHMADOU-creator @FranckRyan
+
+gestion_notes/          @geofred17 @WebCod98 @georges-roland
+tests/                  @geofred17 @WebCod98 @georges-roland
+
+.github/workflows/      @DevCabrel @Broody22
+.githooks/              @FranckRyan
+outils/                 @DevCabrel @Broody22
+
+.github/CODEOWNERS      @AHMADOU-creator
+CONTRIBUTING.md         @AHMADOU-creator
+README.md               @Broody22
